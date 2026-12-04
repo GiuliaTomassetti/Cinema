@@ -15,15 +15,22 @@ public class GenereService {
 	public GenereService(GenereRepository genereRepository) {
 		this.genereRepository = genereRepository;
 	}
-
-	public Genere create(String nome) {
+	
+	private void validaNome(String nome, Integer idDaEscludere) {
 		if (nome == null || nome.isBlank()) {
 			throw new IllegalArgumentException("Nome del genere obbligatorio");
 		}
-		
-		if (genereRepository.findByNome(nome).isPresent()) {
+
+		boolean nomeUsatoDaAltri = genereRepository.findByNome(nome)
+				.filter(g -> idDaEscludere == null || !g.getId().equals(idDaEscludere))
+				.isPresent();
+		if (nomeUsatoDaAltri) {
 			throw new IllegalStateException("Genere già presente");
 		}
+	}
+
+	public Genere create(String nome) {
+		validaNome(nome, null);
 
 		return genereRepository.save(new Genere(nome));
 	}
@@ -43,13 +50,11 @@ public class GenereService {
 	}
 	
 	public Genere update(Integer id, String nuovoNome) {
-		if (nuovoNome == null || nuovoNome.isBlank()) {
-			throw new IllegalArgumentException("Nome del genere obbligatorio");
-		}
-		
 		Genere genere = findById(id);
+
+		validaNome(nuovoNome, id);
+
 		genere.setNome(nuovoNome);
-		
 		return genereRepository.save(genere);
 	}
 	
