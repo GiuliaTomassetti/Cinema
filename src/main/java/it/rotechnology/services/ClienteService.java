@@ -6,6 +6,9 @@ import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 
 import it.rotechnology.entities.Cliente;
+import it.rotechnology.exceptions.BadRequestException;
+import it.rotechnology.exceptions.ConflictException;
+import it.rotechnology.exceptions.NotFoundException;
 import it.rotechnology.repositories.ClienteRepository;
 
 @Service
@@ -21,23 +24,23 @@ public class ClienteService {
 
 	private void validaCampi(String nome, String cognome, String email, Integer idDaEscludere) {
 		if (nome == null || nome.isBlank()) {
-			throw new IllegalArgumentException("Nome del cliente obbligatorio");
+			throw new BadRequestException("Nome del cliente obbligatorio");
 		}
 		if (cognome == null || cognome.isBlank()) {
-			throw new IllegalArgumentException("Cognome del cliente obbligatorio");
+			throw new BadRequestException("Cognome del cliente obbligatorio");
 		}
 		if (email == null || email.isBlank()) {
-			throw new IllegalArgumentException("Email del cliente obbligatoria");
+			throw new BadRequestException("Email del cliente obbligatoria");
 		}
 		if (!EMAIL_PATTERN.matcher(email).matches()) {
-			throw new IllegalArgumentException("Formato email non valido");
+			throw new BadRequestException("Formato email non valido");
 		}
 
 		boolean emailUsataDaAltri = clienteRepository.findByEmail(email)
 				.filter(c -> idDaEscludere == null || !c.getId().equals(idDaEscludere))
 				.isPresent();
 		if (emailUsataDaAltri) {
-			throw new IllegalStateException("Email già registrata");
+			throw new ConflictException("Email già registrata");
 		}
 	}
 	
@@ -48,7 +51,7 @@ public class ClienteService {
 	
 	public Cliente findById(Integer id) {
 		return clienteRepository.findById(id).orElseThrow(
-				() -> new IllegalArgumentException("Cliente non trovato"));
+				() -> new NotFoundException("Cliente non trovato"));
 	}
 	
 	public List<Cliente>findByNomeAndCognome(String nome, String cognome){
@@ -57,7 +60,7 @@ public class ClienteService {
 	
 	public Cliente findByEmail(String email){
 		return clienteRepository.findByEmail(email).orElseThrow(
-				() -> new IllegalArgumentException("Email non trovata"));
+				() -> new NotFoundException("Email non trovata"));
 	}
 	
 	public List<Cliente> findAll(){

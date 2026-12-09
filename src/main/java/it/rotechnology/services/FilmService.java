@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 
 import it.rotechnology.entities.Film;
 import it.rotechnology.entities.Genere;
+import it.rotechnology.exceptions.BadRequestException;
+import it.rotechnology.exceptions.NotFoundException;
 import it.rotechnology.repositories.FilmRepository;
 
 @Service
@@ -21,14 +23,19 @@ public class FilmService {
 		this.genereService = genereService;
 	}
 
-	public Film create(String titolo, String descrizione, Integer durata, Integer annoUscita,
-			String regista, Set<String> nomiGeneri) {
+	private void validaCampi(String titolo, Integer durata) {
 		if (titolo == null || titolo.isBlank()) {
-			throw new IllegalArgumentException("Titolo del film obbligatorio");
+			throw new BadRequestException("Titolo del film obbligatorio");
 		}
 		if (durata == null || durata <= 0) {
-			throw new IllegalArgumentException("La durata deve essere maggiore di zero");
+			throw new BadRequestException("La durata deve essere maggiore di zero");
 		}
+	}
+	
+	public Film create(String titolo, String descrizione, Integer durata, Integer annoUscita,
+			String regista, Set<String> nomiGeneri) {
+		
+		validaCampi(titolo, durata);
 
 		Set<Genere> generi = new HashSet<>();
 		if (nomiGeneri != null) {
@@ -42,7 +49,7 @@ public class FilmService {
 	}
 
 	public Film findById(Integer id) {
-		return filmRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Film non trovato"));
+		return filmRepository.findById(id).orElseThrow(() -> new NotFoundException("Film non trovato"));
 	}
 
 	public List<Film> findByTitolo(String titolo) {
@@ -64,12 +71,8 @@ public class FilmService {
 	
 	public Film update(Integer id, String titolo, String descrizione, Integer durata, Integer annoUscita,
 			String regista, Set<String> nomiGeneri) {
-		if (titolo == null || titolo.isBlank()) {
-			throw new IllegalArgumentException("Titolo del film obbligatorio");
-		}
-		if (durata == null || durata <= 0) {
-			throw new IllegalArgumentException("La durata deve essere maggiore di zero");
-		}
+		
+		validaCampi(titolo, durata);
 
 		Set<Genere> generi = new HashSet<>();
 		if (nomiGeneri != null) {

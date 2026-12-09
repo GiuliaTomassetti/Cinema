@@ -9,6 +9,9 @@ import it.rotechnology.entities.Cliente;
 import it.rotechnology.entities.Prenotazione;
 import it.rotechnology.entities.Proiezione;
 import it.rotechnology.entities.StatoPrenotazione;
+import it.rotechnology.exceptions.BadRequestException;
+import it.rotechnology.exceptions.ConflictException;
+import it.rotechnology.exceptions.NotFoundException;
 import it.rotechnology.repositories.PrenotazioneRepository;
 
 @Service
@@ -27,12 +30,12 @@ public class PrenotazioneService {
 	
 	private void validaPosti(Integer idProiezione, Integer numeroPosti, Integer postiPrenotati) {
 		if (numeroPosti == null || numeroPosti <= 0) {
-			throw new IllegalArgumentException("Il numero di posti deve essere maggiore di zero");
+			throw new BadRequestException("Il numero di posti deve essere maggiore di zero");
 		}
 
 		Integer disponibili = postiDisponibili(idProiezione) + postiPrenotati;
 		if (numeroPosti > disponibili) {
-			throw new IllegalStateException(
+			throw new ConflictException(
 					"Posti insufficienti: richiesti- " + numeroPosti + ", disponibili- " + disponibili);
 		}
 	}
@@ -53,7 +56,7 @@ public class PrenotazioneService {
 		Proiezione proiezione = proiezioneService.findById(idProiezione);
 
 		if (proiezione.getDataOra().isBefore(LocalDateTime.now())) {
-			throw new IllegalStateException("La proiezione è già iniziata");
+			throw new ConflictException("La proiezione è già iniziata");
 		}
 
 		validaPosti(idProiezione, numeroPosti, 0);
@@ -71,7 +74,7 @@ public class PrenotazioneService {
 
 	public Prenotazione findById(Integer id) {
 		return prenotazioneRepository.findById(id)
-				.orElseThrow(() -> new IllegalArgumentException("Prenotazione non trovata"));
+				.orElseThrow(() -> new NotFoundException("Prenotazione non trovata"));
 	}
 
 	public List<Prenotazione> findByCliente(Integer idCliente) {
@@ -91,7 +94,7 @@ public class PrenotazioneService {
 		Prenotazione prenotazione = findById(id);
 
 		if (prenotazione.getStato() == StatoPrenotazione.ANNULLATA) {
-			throw new IllegalStateException("Non si può modificare una prenotazione annullata");
+			throw new ConflictException("Non si può modificare una prenotazione annullata");
 		}
 
 		validaPosti(prenotazione.getProiezione().getId(), numeroPosti, prenotazione.getNumeroPosti());
@@ -104,7 +107,7 @@ public class PrenotazioneService {
 		Prenotazione prenotazione = findById(id);
 
 		if (prenotazione.getStato() == StatoPrenotazione.ANNULLATA) {
-			throw new IllegalStateException("La prenotazione è già annullata");
+			throw new ConflictException("La prenotazione è già annullata");
 		}
 
 		prenotazione.setStato(StatoPrenotazione.ANNULLATA);

@@ -9,6 +9,9 @@ import org.springframework.stereotype.Service;
 import it.rotechnology.entities.Film;
 import it.rotechnology.entities.Proiezione;
 import it.rotechnology.entities.Sala;
+import it.rotechnology.exceptions.BadRequestException;
+import it.rotechnology.exceptions.ConflictException;
+import it.rotechnology.exceptions.NotFoundException;
 import it.rotechnology.repositories.ProiezioneRepository;
 
 @Service
@@ -25,6 +28,14 @@ public class ProiezioneService {
 		this.salaService = salaService;
 	}
 
+	private void validaCampi(LocalDateTime dataOra, BigDecimal prezzoBiglietto) {
+		if (dataOra == null) {
+			throw new BadRequestException("Data e ora obbligatorie");
+		}
+		if (prezzoBiglietto == null || prezzoBiglietto.compareTo(BigDecimal.ZERO) <= 0) {
+			throw new BadRequestException("Il prezzo del biglietto deve essere maggiore di zero");
+		}
+	}
 	
 	private boolean salaOccupata(Sala sala, LocalDateTime inizio, Integer durataMinuti, Integer idDaEscludere) {
 		LocalDateTime fine = inizio.plusMinutes(durataMinuti);
@@ -36,18 +47,14 @@ public class ProiezioneService {
 	}
 	
 	public Proiezione create(Integer idFilm, Integer idSala, LocalDateTime dataOra, BigDecimal prezzoBiglietto) {
-		if (dataOra == null) {
-			throw new IllegalArgumentException("Data e ora obbligatorie");
-		}
-		if (prezzoBiglietto == null || prezzoBiglietto.compareTo(BigDecimal.ZERO) <= 0) {
-			throw new IllegalArgumentException("Il prezzo del biglietto deve essere maggiore di zero");
-		}
+		
+		validaCampi(dataOra, prezzoBiglietto);
 
 		Film film = filmService.findById(idFilm);
 		Sala sala = salaService.findById(idSala);
 
 		if (salaOccupata(sala, dataOra, film.getDurata(), null)) {
-			throw new IllegalStateException("La sala è occupata");
+			throw new ConflictException("La sala è occupata");
 		}
 
 		return proiezioneRepository.save(new Proiezione(film, sala, dataOra, prezzoBiglietto));
@@ -55,7 +62,7 @@ public class ProiezioneService {
 	
 	public Proiezione findById(Integer id) {
 		return proiezioneRepository.findById(id)
-				.orElseThrow(() -> new IllegalArgumentException("Proiezione non trovata"));
+				.orElseThrow(() -> new NotFoundException("Proiezione non trovata"));
 	}
 	
 	public List<Proiezione> findByFilm(Integer idFilm) {
@@ -68,7 +75,7 @@ public class ProiezioneService {
 
 	public List<Proiezione> findByDataOraBetween(LocalDateTime inizio, LocalDateTime fine) {
 		if (inizio == null || fine == null || fine.isBefore(inizio)) {
-			throw new IllegalArgumentException("Intervallo di date non valido");
+			throw new BadRequestException("Intervallo di date non valido");
 		}
 		return proiezioneRepository.findByDataOraBetween(inizio, fine);
 	}
@@ -79,19 +86,15 @@ public class ProiezioneService {
 	
 	public Proiezione update(Integer id, Integer idFilm, Integer idSala, LocalDateTime dataOra,
 			BigDecimal prezzoBiglietto) {
-		if (dataOra == null) {
-			throw new IllegalArgumentException("Data e ora obbligatorie");
-		}
-		if (prezzoBiglietto == null || prezzoBiglietto.compareTo(BigDecimal.ZERO) <= 0) {
-			throw new IllegalArgumentException("Il prezzo del biglietto deve essere maggiore di zero");
-		}
-
+		
+		validaCampi(dataOra, prezzoBiglietto);
+		
 		Proiezione proiezione = findById(id);
 		Film film = filmService.findById(idFilm);
 		Sala sala = salaService.findById(idSala);
 
 		if (salaOccupata(sala, dataOra, film.getDurata(), id)) {
-			throw new IllegalStateException("La sala è occupata");
+			throw new ConflictException("La sala è occupata");
 		}
 
 		proiezione.setFilm(film);
