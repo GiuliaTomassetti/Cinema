@@ -35,5 +35,5 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<Map<String, Object>> handleBadRequest(BadRequestException e){
 		return risposta(HttpStatus.BAD_REQUEST, e.getMessage());
 	}
-	
+
 }

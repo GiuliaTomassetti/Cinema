@@ -38,7 +38,7 @@ public class FilmController {
 				request.durata(), 
 				request.annoUscita(), 
 				request.regista(), 
-				request.generi());
+				request.idGeneri());
 		return FilmResponse.from(film);
 	}
 	
@@ -87,7 +87,7 @@ public class FilmController {
 				request.durata(), 
 				request.annoUscita(), 
 				request.regista(), 
-				request.generi());
+				request.idGeneri());
 		return FilmResponse.from(film);
 	}
 	

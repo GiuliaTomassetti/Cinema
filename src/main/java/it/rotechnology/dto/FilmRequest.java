@@ -8,5 +8,5 @@ public record FilmRequest(
 		Integer durata,
 		Integer annoUscita,
 		String regista,
-		Set<String> generi) {
+		Set<Integer> idGeneri) {
 }
