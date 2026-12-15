@@ -1,8 +1,10 @@
 package it.rotechnology.services;
 
+import org.springframework.security.access.AccessDeniedException;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import it.rotechnology.entities.Cliente;
@@ -51,8 +53,17 @@ public class PrenotazioneService {
 		return proiezione.getSala().getCapienza() - occupati;
 	}
 	
-	public Prenotazione create(Integer idCliente, Integer idProiezione, Integer numeroPosti) {
-		Cliente cliente = clienteService.findById(idCliente);
+	private void verificaProprietario(Prenotazione prenotazione, Authentication authentication) {
+	    boolean admin = authentication.getAuthorities().stream()
+	            .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+
+	    if (!admin && !prenotazione.getCliente().getEmail().equals(authentication.getName())) {
+	        throw new AccessDeniedException("Non puoi modificare questa prenotazione");
+	    }
+	}
+	
+	public Prenotazione create(String emailCliente, Integer idProiezione, Integer numeroPosti) {
+		Cliente cliente = clienteService.findByEmail(emailCliente);
 		Proiezione proiezione = proiezioneService.findById(idProiezione);
 
 		if (proiezione.getDataOra().isBefore(LocalDateTime.now())) {
@@ -84,15 +95,21 @@ public class PrenotazioneService {
 	public List<Prenotazione> findByProiezione(Integer idProiezione) {
 		return prenotazioneRepository.findByProiezione(proiezioneService.findById(idProiezione));
 	}
+	
+	public List<Prenotazione> findByClienteEmail(String email) {
+	    Cliente cliente = clienteService.findByEmail(email);
+	    return prenotazioneRepository.findByCliente(cliente);
+	}
 
 	public List<Prenotazione> findAll() {
 		return prenotazioneRepository.findAll();
 	}
 
 	// aggiungere o diminuire n.posti per la prenotazione
-	public Prenotazione update(Integer id, Integer numeroPosti) {
+	public Prenotazione update(Integer id, Integer numeroPosti, Authentication authentication) {
 		Prenotazione prenotazione = findById(id);
-
+		verificaProprietario(prenotazione, authentication);
+			
 		if (prenotazione.getStato() == StatoPrenotazione.ANNULLATA) {
 			throw new ConflictException("Non si può modificare una prenotazione annullata");
 		}
@@ -103,8 +120,9 @@ public class PrenotazioneService {
 		return prenotazioneRepository.save(prenotazione);
 	}
 	
-	public Prenotazione annulla(Integer id) {
+	public Prenotazione annulla(Integer id, Authentication authentication) {
 		Prenotazione prenotazione = findById(id);
+		verificaProprietario(prenotazione, authentication);
 
 		if (prenotazione.getStato() == StatoPrenotazione.ANNULLATA) {
 			throw new ConflictException("La prenotazione è già annullata");

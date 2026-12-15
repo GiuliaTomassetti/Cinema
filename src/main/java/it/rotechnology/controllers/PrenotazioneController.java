@@ -1,6 +1,7 @@
 package it.rotechnology.controllers;
 
 import java.util.List;
+import org.springframework.security.core.Authentication;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,11 +31,11 @@ public class PrenotazioneController {
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
-	public PrenotazioneResponse create(@RequestBody PrenotazioneRequest request) {
-		Prenotazione prenotazione = prenotazioneService.create(
-				request.idCliente(),
-				request.idProiezione(),
+	public PrenotazioneResponse create(@RequestBody PrenotazioneRequest request, Authentication authentication) {
+
+		Prenotazione prenotazione = prenotazioneService.create(authentication.getName(), request.idProiezione(),
 				request.numeroPosti());
+
 		return PrenotazioneResponse.from(prenotazione);
 	}
 
@@ -45,15 +46,17 @@ public class PrenotazioneController {
 
 	@GetMapping("/cliente/{idCliente}")
 	public List<PrenotazioneResponse> findByCliente(@PathVariable Integer idCliente) {
-		return prenotazioneService.findByCliente(idCliente)
-				.stream()
-				.map(PrenotazioneResponse::from)
-				.toList();
+		return prenotazioneService.findByCliente(idCliente).stream().map(PrenotazioneResponse::from).toList();
 	}
 
 	@GetMapping("/proiezione/{idProiezione}")
 	public List<PrenotazioneResponse> findByProiezione(@PathVariable Integer idProiezione) {
-		return prenotazioneService.findByProiezione(idProiezione)
+		return prenotazioneService.findByProiezione(idProiezione).stream().map(PrenotazioneResponse::from).toList();
+	}
+	
+	@GetMapping("/mie")
+	public List<PrenotazioneResponse> findMie(Authentication authentication){
+		return prenotazioneService.findByClienteEmail(authentication.getName())
 				.stream()
 				.map(PrenotazioneResponse::from)
 				.toList();
@@ -61,21 +64,18 @@ public class PrenotazioneController {
 
 	@GetMapping
 	public List<PrenotazioneResponse> findAll() {
-		return prenotazioneService.findAll()
-				.stream()
-				.map(PrenotazioneResponse::from)
-				.toList();
+		return prenotazioneService.findAll().stream().map(PrenotazioneResponse::from).toList();
 	}
 
 	@PutMapping("/{id}")
-	public PrenotazioneResponse update(@PathVariable Integer id,
-			@RequestBody PrenotazioneRequest request) {
-		return PrenotazioneResponse.from(prenotazioneService.update(id, request.numeroPosti()));
+	public PrenotazioneResponse update(@PathVariable Integer id, @RequestBody PrenotazioneRequest request, 
+			Authentication authentication) {
+		return PrenotazioneResponse.from(prenotazioneService.update(id, request.numeroPosti(), authentication));
 	}
 
 	@PatchMapping("/{id}/annulla")
-	public PrenotazioneResponse annulla(@PathVariable Integer id) {
-		return PrenotazioneResponse.from(prenotazioneService.annulla(id));
+	public PrenotazioneResponse annulla(@PathVariable Integer id, Authentication authentication) {
+		return PrenotazioneResponse.from(prenotazioneService.annulla(id, authentication));
 	}
 
 }

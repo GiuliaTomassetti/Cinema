@@ -32,12 +32,13 @@ public class ClienteController {
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	public ClienteResponse create(@RequestBody ClienteRequest request) {
-		Cliente cliente = clienteService.create(
-				request.nome(),
-				request.cognome(),
-				request.email(),
-				request.telefono());
-		return ClienteResponse.from(cliente);
+	    Cliente cliente = clienteService.create(
+	            request.nome(),
+	            request.cognome(),
+	            request.email(),
+	            request.telefono(),
+	            request.password());
+	    return ClienteResponse.from(cliente);
 	}
 
 	@GetMapping("/{id}")
