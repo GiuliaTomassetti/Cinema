@@ -19,57 +19,57 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtGra
 @Configuration
 public class SecurityConfig {
 
-    @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        String[] risorseGestite = {
-            "/api/film", "/api/film/**",
-            "/api/generi", "/api/generi/**",
-            "/api/sale", "/api/sale/**",
-            "/api/proiezioni", "/api/proiezioni/**"
-        };
+	@Bean
+	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
-        http
-            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/clienti", "/api/auth/login"))
-            .authorizeHttpRequests(auth -> auth
-                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/film", "/api/film/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/clienti").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/prenotazioni/mie").hasAnyRole("CLIENTE", "ADMIN")
-                .requestMatchers("/api/clienti", "/api/clienti/**").hasRole("ADMIN")
-                .requestMatchers("/api/prenotazioni", "/api/prenotazioni/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.POST, "/api/prenotazioni").hasAnyRole("CLIENTE", "ADMIN")
-                .requestMatchers(HttpMethod.POST, risorseGestite).hasRole("ADMIN")
-                .requestMatchers(HttpMethod.PUT, risorseGestite).hasRole("ADMIN")
-                .requestMatchers(HttpMethod.DELETE, risorseGestite).hasRole("ADMIN")
-                .anyRequest().authenticated())
-            .oauth2ResourceServer(oauth2 -> oauth2
-            		.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
+		String[] risorseGestite = { "/api/film", "/api/film/**", "/api/generi", "/api/generi/**", "/api/sale",
+				"/api/sale/**", "/api/proiezioni", "/api/proiezioni/**" };
 
-        return http.build();
-    }
+		http.csrf(csrf -> csrf.ignoringRequestMatchers("/api/clienti", "/api/auth/login"))
+				.authorizeHttpRequests(auth -> auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
-    
-    @Bean
-    public AuthenticationManager authenticationManager(
-            UserDetailsService userDetailsService,
-            PasswordEncoder passwordEncoder) {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
-        provider.setPasswordEncoder(passwordEncoder);
-        return new ProviderManager(provider);
-    }
-    
-    private JwtAuthenticationConverter jwtAuthenticationConverter() {
-    	JwtGrantedAuthoritiesConverter ruoliConverter = new JwtGrantedAuthoritiesConverter();
-    	ruoliConverter.setAuthoritiesClaimName("ruoli");
-    	ruoliConverter.setAuthorityPrefix("");
+						.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/film", "/api/film/**").permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/clienti").permitAll()
 
-    	JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-    	converter.setJwtGrantedAuthoritiesConverter(ruoliConverter);
-    	return converter;
-    }
+						.requestMatchers(HttpMethod.GET, "/api/prenotazioni/mie").hasAnyRole("CLIENTE", "ADMIN")
+						.requestMatchers(HttpMethod.POST, "/api/prenotazioni").hasAnyRole("CLIENTE", "ADMIN")
+						.requestMatchers(HttpMethod.PATCH, "/api/prenotazioni/*/annulla").hasAnyRole("CLIENTE", "ADMIN")
+
+						.requestMatchers("/api/clienti", "/api/clienti/**").hasRole("ADMIN")
+						.requestMatchers("/api/prenotazioni", "/api/prenotazioni/**").hasRole("ADMIN")
+
+						.requestMatchers(HttpMethod.POST, risorseGestite).hasRole("ADMIN")
+						.requestMatchers(HttpMethod.PUT, risorseGestite).hasRole("ADMIN")
+						.requestMatchers(HttpMethod.DELETE, risorseGestite).hasRole("ADMIN")
+
+						.anyRequest().authenticated())
+				.oauth2ResourceServer(
+						oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
+
+		return http.build();
+	}
+
+	@Bean
+	public PasswordEncoder passwordEncoder() {
+		return new BCryptPasswordEncoder();
+	}
+
+	@Bean
+	public AuthenticationManager authenticationManager(UserDetailsService userDetailsService,
+			PasswordEncoder passwordEncoder) {
+		DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
+		provider.setPasswordEncoder(passwordEncoder);
+		return new ProviderManager(provider);
+	}
+
+	private JwtAuthenticationConverter jwtAuthenticationConverter() {
+		JwtGrantedAuthoritiesConverter ruoliConverter = new JwtGrantedAuthoritiesConverter();
+		ruoliConverter.setAuthoritiesClaimName("ruoli");
+		ruoliConverter.setAuthorityPrefix("");
+
+		JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+		converter.setJwtGrantedAuthoritiesConverter(ruoliConverter);
+		return converter;
+	}
 }
