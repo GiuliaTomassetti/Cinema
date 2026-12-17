@@ -2,6 +2,8 @@ package it.rotechnology.security;
 
 import jakarta.servlet.DispatcherType;
 
+import java.util.List;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -13,8 +15,11 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import static org.springframework.security.config.Customizer.withDefaults;
 
 @Configuration
 public class SecurityConfig {
@@ -34,6 +39,7 @@ public class SecurityConfig {
 
 						.requestMatchers(HttpMethod.GET, "/api/prenotazioni/mie").hasAnyRole("CLIENTE", "ADMIN")
 						.requestMatchers(HttpMethod.POST, "/api/prenotazioni").hasAnyRole("CLIENTE", "ADMIN")
+						.requestMatchers(HttpMethod.PUT, "/api/prenotazioni/{id}").hasAnyRole("CLIENTE", "ADMIN")
 						.requestMatchers(HttpMethod.PATCH, "/api/prenotazioni/*/annulla").hasAnyRole("CLIENTE", "ADMIN")
 
 						.requestMatchers("/api/clienti", "/api/clienti/**").hasRole("ADMIN")
@@ -46,6 +52,7 @@ public class SecurityConfig {
 						.anyRequest().authenticated())
 				.oauth2ResourceServer(
 						oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
+		http.cors(withDefaults());
 
 		return http.build();
 	}
@@ -72,4 +79,20 @@ public class SecurityConfig {
 		converter.setJwtGrantedAuthoritiesConverter(ruoliConverter);
 		return converter;
 	}
+	
+	@Bean
+	UrlBasedCorsConfigurationSource corsConfigurationSource() {
+		
+		CorsConfiguration cors = new CorsConfiguration();
+		cors.setAllowedOrigins(List.of("http://localhost:4200"));
+		cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
+		cors.setAllowedHeaders(List.of("Content-Type", "Authorization"));
+		
+		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+		source.registerCorsConfiguration("/api/**", cors);
+		return source;
+	}
+	
+	
+	
 }

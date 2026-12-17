@@ -33,7 +33,7 @@ public class PrenotazioneController {
 	@ResponseStatus(HttpStatus.CREATED)
 	public PrenotazioneResponse create(@RequestBody PrenotazioneRequest request, Authentication authentication) {
 
-		Prenotazione prenotazione = prenotazioneService.create(authentication.getName(), request.idProiezione(),
+		Prenotazione prenotazione = prenotazioneService.create(authentication, request.idProiezione(),
 				request.numeroPosti());
 
 		return PrenotazioneResponse.from(prenotazione);
@@ -55,9 +55,8 @@ public class PrenotazioneController {
 	}
 	
 	@GetMapping("/mie")
-	public List<PrenotazioneResponse> findMie(Authentication authentication){
-		return prenotazioneService.findByClienteEmail(authentication.getName())
-				.stream()
+	public List<PrenotazioneResponse> findMie(Authentication authentication) {
+		return prenotazioneService.findMie(authentication).stream()
 				.map(PrenotazioneResponse::from)
 				.toList();
 	}
